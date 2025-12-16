@@ -1,10 +1,11 @@
-import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { Injectable, CanActivate, ExecutionContext, ForbiddenException,Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { UserRole } from '@prisma/client';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
+  private readonly logger = new Logger(RolesGuard.name);
   constructor(private reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
@@ -12,12 +13,15 @@ export class RolesGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
+    this.logger.debug(`Required roles: ${JSON.stringify(requiredRoles)}`);this.logger.debug(`Required roles: ${JSON.stringify(requiredRoles)}`);
 
     if (!requiredRoles) {
       return true; // No roles required, allow access
     }
 
     const { user } = context.switchToHttp().getRequest();
+
+    this.logger.debug(`User from request: ${JSON.stringify(user)}`);
 
     if (!user) {
       throw new ForbiddenException('User not authenticated');
