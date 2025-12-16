@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>WebSocket Test</title>
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+</head>
+<body>
+  <h1>E-Commerce WebSocket Test</h1>
+  
+  <div>
+    <label>JWT Token:</label><br>
+    <input type="text" id="token" placeholder="Paste your JWT token here" style="width: 500px">
+    <button onclick="connect()">Connect</button>
+    <button onclick="disconnect()">Disconnect</button>
+  </div>
+
+  <div id="status" style="margin-top: 20px; padding: 10px; background: #f0f0f0;"></div>
+  <div id="messages" style="margin-top: 20px; border: 1px solid #ccc; padding: 10px; height: 400px; overflow-y: scroll;"></div>
+
+  <script>
+    let socket;
+
+    function connect() {
+      const token = document.getElementById('token').value;
+      if (!token) {
+        alert('Please enter JWT token');
+        return;
+      }
+
+      socket = io('http://localhost:3000/orders', {
+        auth: { token: token }
+      });
+
+      socket.on('connect', () => {
+        updateStatus('✅ Connected! Socket ID: ' + socket.id, 'green');
+      });
+
+      socket.on('orderStatusUpdate', (data) => {
+        addMessage('📦 Order Status Update', data);
+      });
+
+      socket.on('newOrder', (data) => {
+        addMessage('🛒 New Order', data);
+      });
+
+      socket.on('connect_error', (error) => {
+        updateStatus('❌ Connection Error: ' + error.message, 'red');
+      });
+
+      socket.on('disconnect', () => {
+        updateStatus('🔌 Disconnected', 'orange');
+      });
+    }
+
+    function disconnect() {
+      if (socket) {
+        socket.disconnect();
+      }
+    }
+
+    function updateStatus(text, color) {
+      document.getElementById('status').innerHTML = text;
+      document.getElementById('status').style.color = color;
+    }
+
+    function addMessage(title, data) {
+      const messages = document.getElementById('messages');
+      const time = new Date().toLocaleTimeString();
+      messages.innerHTML += `<div style="border-bottom: 1px solid #eee; padding: 5px;">
+        <strong>${time} - ${title}:</strong><br>
+        <pre>${JSON.stringify(data, null, 2)}</pre>
+      </div>`;
+      messages.scrollTop = messages.scrollHeight;
+    }
+  </script>
+</body>
+</html>
